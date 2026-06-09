@@ -46,14 +46,33 @@ export class ScheduleService {
   constructor(private prisma: PrismaClient) {}
 
   async update({ input, user }: IUpdateScheduleOptions) {
-    const availability = input.schedule
-      ? getAvailabilityFromSchedule(input.schedule)
-      : (input.dateOverrides || []).map((dateOverride) => ({
-          startTime: dateOverride.start,
-          endTime: dateOverride.end,
-          date: dateOverride.start,
-          days: [],
-        }));
+    const deleteConditions: { scheduleId: number; date?: null | { not: null } }[] = [];
+    const createData: { days: number[]; startTime: Date; endTime: Date; date?: Date }[] = [];
+
+    if (input.schedule !== undefined) {
+      deleteConditions.push({ scheduleId: input.scheduleId, date: null });
+      createData.push(
+        ...getAvailabilityFromSchedule(input.schedule).map((a) => ({
+          days: a.days,
+          startTime: a.startTime,
+          endTime: a.endTime,
+        }))
+      );
+    }
+
+    if (input.dateOverrides !== undefined) {
+      deleteConditions.push({ scheduleId: input.scheduleId, date: { not: null } });
+      createData.push(
+        ...input.dateOverrides.map((override) => ({
+          date: override.start,
+          startTime: override.start,
+          endTime: override.end,
+          days: [] as number[],
+        }))
+      );
+    }
+
+    const hasAvailabilityChanges = deleteConditions.length > 0;
 
     // Not able to update the schedule with userId where clause, so fetch schedule separately and then validate
     // Bug: https://github.com/prisma/prisma/issues/7290
@@ -98,11 +117,10 @@ export class ScheduleService {
       updatedUser = setupDefault;
     }
 
-    if (!input.name) {
-      // TODO: Improve
-      // We don't want to pass the full schedule for just a set as default update
-      // but in the current logic, this wipes the existing availability.
-      // Return early to prevent this from happening.
+    const hasContentChanges =
+      input.name !== undefined || input.timeZone !== undefined || hasAvailabilityChanges;
+
+    if (!hasContentChanges) {
       return {
         schedule: userSchedule,
         isDefault: updatedUser
@@ -118,23 +136,14 @@ export class ScheduleService {
       data: {
         timeZone: input.timeZone,
         name: input.name,
-        availability: {
-          deleteMany: {
-            scheduleId: {
-              equals: input.scheduleId,
+        ...(hasAvailabilityChanges && {
+          availability: {
+            deleteMany: deleteConditions,
+            createMany: {
+              data: createData,
             },
           },
-          createMany: {
-            data: [
-              ...availability,
-              ...(input.dateOverrides || []).map((override) => ({
-                date: override.start,
-                startTime: override.start,
-                endTime: override.end,
-              })),
-            ],
-          },
-        },
+        }),
       },
       select: {
         id: true,
