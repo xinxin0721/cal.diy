@@ -138,7 +138,14 @@ export function CalendarListContainer({
             <SelectedCalendarsSettingsWebWrapper
               onChanged={onChanged}
               fromOnboarding={fromOnboarding}
-              destinationCalendarId={data.destinationCalendar?.externalId}
+              destinationCalendar={
+                data.destinationCalendar
+                  ? {
+                      integration: data.destinationCalendar.integration,
+                      externalId: data.destinationCalendar.externalId,
+                    }
+                  : undefined
+              }
               isPending={mutation.isPending}
               connectedCalendars={data}
             />

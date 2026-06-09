@@ -382,7 +382,14 @@ const calendarComponents = {
                         disabledScope={SelectedCalendarSettingsScope.User}
                         disableConnectionModification={true}
                         scope={selectedCalendarSettingsScope}
-                        destinationCalendarId={destinationCalendar?.externalId}
+                        destinationCalendar={
+                          destinationCalendar
+                            ? {
+                                integration: destinationCalendar.integration,
+                                externalId: destinationCalendar.externalId,
+                              }
+                            : undefined
+                        }
                         setScope={(scope) => {
                           const chosenScopeIsEventLevel = scope === SelectedCalendarSettingsScope.EventType;
                           formMethods.setValue("useEventLevelSelectedCalendars", chosenScopeIsEventLevel, {

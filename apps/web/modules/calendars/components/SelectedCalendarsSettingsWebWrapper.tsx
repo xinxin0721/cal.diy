@@ -20,7 +20,7 @@ export enum SelectedCalendarSettingsScope {
 type SelectedCalendarsSettingsWebWrapperProps = {
   onChanged?: () => unknown | Promise<unknown>;
   fromOnboarding?: boolean;
-  destinationCalendarId?: string;
+  destinationCalendar?: { integration: string; externalId: string };
   isPending?: boolean;
   classNames?: string;
   eventTypeId?: number;
@@ -38,7 +38,7 @@ const ConnectedCalendarList = ({
   disableConnectionModification,
   eventTypeId,
   onChanged,
-  destinationCalendarId,
+  destinationCalendar,
   isDisabled,
 }: {
   fromOnboarding?: boolean;
@@ -47,7 +47,7 @@ const ConnectedCalendarList = ({
   disableConnectionModification?: boolean;
   eventTypeId: number | null;
   onChanged?: () => unknown | Promise<unknown>;
-  destinationCalendarId?: string;
+  destinationCalendar?: { integration: string; externalId: string };
   isDisabled: boolean;
 }) => {
   const { t } = useLocale();
@@ -89,7 +89,10 @@ const ConnectedCalendarList = ({
                           name={cal.name || "Nameless calendar"}
                           type={connectedCalendar.integration.type}
                           isChecked={cal.isSelected}
-                          destination={cal.externalId === destinationCalendarId}
+                          destination={
+                            cal.externalId === destinationCalendar?.externalId &&
+                            cal.integration === destinationCalendar?.integration
+                          }
                           credentialId={cal.credentialId}
                           eventTypeId={(() => {
                             if (shouldUseEventTypeScope) {
@@ -193,6 +196,7 @@ export const SelectedCalendarsSettingsWebWrapper = (props: SelectedCalendarsSett
             onChanged={props.onChanged}
             eventTypeId={eventTypeId}
             items={query.data.connectedCalendars}
+            destinationCalendar={props.destinationCalendar}
             isDisabled={isDisabled}
           />
         )}
