@@ -1,5 +1,6 @@
 import { EventTypeRepository } from "@calcom/features/eventtypes/repositories/eventTypeRepository";
 import { generateHashedLink } from "@calcom/lib/generateHashedLink";
+import logger from "@calcom/lib/logger";
 import { CalVideoSettingsRepository } from "@calcom/features/calVideoSettings/repositories/CalVideoSettingsRepository";
 import { prisma } from "@calcom/prisma";
 import { Prisma } from "@calcom/prisma/client";
@@ -31,18 +32,51 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
         id: originalEventTypeId,
       },
       include: {
-        customInputs: true,
-        schedule: true,
+        customInputs: {
+          select: {
+            label: true,
+            type: true,
+            options: true,
+            required: true,
+            placeholder: true,
+          },
+        },
         users: {
           select: {
             id: true,
           },
         },
-        hosts: true,
-        team: true,
-        webhooks: true,
-        hashedLink: true,
-        destinationCalendar: true,
+        hosts: {
+          select: {
+            userId: true,
+            isFixed: true,
+            priority: true,
+            weight: true,
+            weightAdjustment: true,
+            scheduleId: true,
+            createdAt: true,
+            groupId: true,
+            memberId: true,
+          },
+        },
+        team: {
+          select: {
+            id: true,
+          },
+        },
+        hashedLink: {
+          select: {
+            eventTypeId: true,
+            expiresAt: true,
+            maxUsageCount: true,
+          },
+        },
+        destinationCalendar: {
+          select: {
+            integration: true,
+            externalId: true,
+          },
+        },
         calVideoSettings: {
           select: {
             disableRecordingForOrganizer: true,
@@ -96,9 +130,6 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
 
       id: _id,
 
-      webhooks: _webhooks,
-
-      schedule: _schedule,
       // @ts-expect-error - descriptionAsSafeHTML is added on the fly using a prisma middleware it shouldn't be used to create event type. Such a property doesn't exist on schema
       descriptionAsSafeHTML: _descriptionAsSafeHTML,
       secondaryEmailId,
@@ -120,7 +151,7 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
       hosts: hosts
         ? {
             createMany: {
-              data: hosts.map(({ eventTypeId: _, ...rest }) => rest),
+              data: hosts,
             },
           }
         : undefined,
@@ -166,14 +197,11 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
 
     // Create custom inputs
     if (customInputs) {
-      const customInputsData = customInputs.map((customInput) => {
-        const { id: _, options, ...rest } = customInput;
-        return {
-          options: options ?? undefined,
-          ...rest,
-          eventTypeId: newEventType.id,
-        };
-      });
+      const customInputsData = customInputs.map((customInput) => ({
+        ...customInput,
+        options: customInput.options ?? undefined,
+        eventTypeId: newEventType.id,
+      }));
       await prisma.eventTypeCustomInput.createMany({
         data: customInputsData,
       });
@@ -201,13 +229,20 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
     }
 
     if (destinationCalendar) {
-      await setDestinationCalendarHandler({
-        ctx,
-        input: {
-          ...destinationCalendar,
-          eventTypeId: newEventType.id,
-        },
-      });
+      try {
+        await setDestinationCalendarHandler({
+          ctx,
+          input: {
+            ...destinationCalendar,
+            eventTypeId: newEventType.id,
+          },
+        });
+      } catch (err) {
+        logger.warn(
+          "Failed to copy destination calendar for duplicated event type",
+          { eventTypeId: newEventType.id, err }
+        );
+      }
     }
 
     return {
