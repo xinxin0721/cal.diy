@@ -30,7 +30,6 @@ type CalendarListContainerProps = {
 type Props = {
   onChanged: () => unknown | Promise<unknown>;
   fromOnboarding?: boolean;
-  destinationCalendarId?: string;
   isPending?: boolean;
 };
 
@@ -138,7 +137,14 @@ export function CalendarListContainer({
             <SelectedCalendarsSettingsWebWrapper
               onChanged={onChanged}
               fromOnboarding={fromOnboarding}
-              destinationCalendarId={data.destinationCalendar?.externalId}
+              destinationCalendar={
+                data.destinationCalendar
+                  ? {
+                      integration: data.destinationCalendar.integration,
+                      externalId: data.destinationCalendar.externalId,
+                    }
+                  : null
+              }
               isPending={mutation.isPending}
               connectedCalendars={data}
             />

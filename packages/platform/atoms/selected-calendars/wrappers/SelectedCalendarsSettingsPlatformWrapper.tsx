@@ -78,7 +78,12 @@ export const SelectedCalendarsSettingsPlatformWrapper = ({
         <QueryCell
           query={query}
           success={({ data }) => {
-            const destinationCalendarId = data.destinationCalendar.externalId;
+            const destinationCalendar = data.destinationCalendar
+              ? {
+                  integration: data.destinationCalendar.integration,
+                  externalId: data.destinationCalendar.externalId,
+                }
+              : null;
 
             if (!data.connectedCalendars.length) {
               return (
@@ -170,7 +175,10 @@ export const SelectedCalendarsSettingsPlatformWrapper = ({
                                     name={cal.name || "Nameless calendar"}
                                     type={connectedCalendar.integration.type}
                                     isChecked={cal.isSelected}
-                                    destination={cal.externalId === destinationCalendarId}
+                                    destination={
+                                      cal.externalId === destinationCalendar?.externalId &&
+                                      connectedCalendar.integration.type === destinationCalendar?.integration
+                                    }
                                     credentialId={cal.credentialId}
                                     delegationCredentialId={connectedCalendar.delegationCredentialId}
                                     eventTypeId={null}

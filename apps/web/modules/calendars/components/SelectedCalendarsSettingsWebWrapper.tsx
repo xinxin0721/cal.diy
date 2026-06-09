@@ -17,10 +17,15 @@ export enum SelectedCalendarSettingsScope {
   EventType = "eventType",
 }
 
+type DestinationCalendarInfo = {
+  integration: string;
+  externalId: string;
+};
+
 type SelectedCalendarsSettingsWebWrapperProps = {
   onChanged?: () => unknown | Promise<unknown>;
   fromOnboarding?: boolean;
-  destinationCalendarId?: string;
+  destinationCalendar?: DestinationCalendarInfo | null;
   isPending?: boolean;
   classNames?: string;
   eventTypeId?: number;
@@ -38,7 +43,7 @@ const ConnectedCalendarList = ({
   disableConnectionModification,
   eventTypeId,
   onChanged,
-  destinationCalendarId,
+  destinationCalendar,
   isDisabled,
 }: {
   fromOnboarding?: boolean;
@@ -47,7 +52,7 @@ const ConnectedCalendarList = ({
   disableConnectionModification?: boolean;
   eventTypeId: number | null;
   onChanged?: () => unknown | Promise<unknown>;
-  destinationCalendarId?: string;
+  destinationCalendar?: DestinationCalendarInfo | null;
   isDisabled: boolean;
 }) => {
   const { t } = useLocale();
@@ -89,7 +94,10 @@ const ConnectedCalendarList = ({
                           name={cal.name || "Nameless calendar"}
                           type={connectedCalendar.integration.type}
                           isChecked={cal.isSelected}
-                          destination={cal.externalId === destinationCalendarId}
+                          destination={
+                            cal.externalId === destinationCalendar?.externalId &&
+                            connectedCalendar.integration.type === destinationCalendar?.integration
+                          }
                           credentialId={cal.credentialId}
                           eventTypeId={(() => {
                             if (shouldUseEventTypeScope) {
@@ -194,6 +202,7 @@ export const SelectedCalendarsSettingsWebWrapper = (props: SelectedCalendarsSett
             eventTypeId={eventTypeId}
             items={query.data.connectedCalendars}
             isDisabled={isDisabled}
+            destinationCalendar={props.destinationCalendar}
           />
         )}
       </SelectedCalendarsSettings>
