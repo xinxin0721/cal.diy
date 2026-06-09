@@ -37,7 +37,7 @@ export const editHandler = async ({ input, ctx }: EditOptions) => {
     if (!validation.isValid) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: `Webhook URL is not allowed: ${validation.error}`,
+        message: `WEBHOOK_URL_SSRF: ${validation.error}`,
       });
     }
   }

@@ -20,7 +20,7 @@ export const testTriggerHandler = async ({ ctx: _ctx, input }: TestTriggerOption
     return {
       ok: false,
       status: 400,
-      message: `Webhook URL is not allowed: ${validation.error}`,
+      message: `WEBHOOK_URL_SSRF: ${validation.error}`,
     };
   }
 

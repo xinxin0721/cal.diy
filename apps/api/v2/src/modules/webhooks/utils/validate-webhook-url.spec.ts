@@ -25,7 +25,7 @@ describe("validateWebhookUrl", () => {
 
     expect(() => validateWebhookUrl("https://127.0.0.1/webhook")).toThrow(BadRequestException);
     expect(() => validateWebhookUrl("https://127.0.0.1/webhook")).toThrow(
-      "Webhook URL is not allowed: Private IP address"
+      "WEBHOOK_URL_SSRF: Private IP address"
     );
   });
 
@@ -33,7 +33,7 @@ describe("validateWebhookUrl", () => {
     mockValidateUrlForSSRFSync.mockReturnValue({ isValid: false, error: "Blocked hostname" });
 
     expect(() => validateWebhookUrl("https://localhost/webhook")).toThrow(
-      "Webhook URL is not allowed: Blocked hostname"
+      "WEBHOOK_URL_SSRF: Blocked hostname"
     );
   });
 
@@ -41,7 +41,7 @@ describe("validateWebhookUrl", () => {
     mockValidateUrlForSSRFSync.mockReturnValue({ isValid: false });
 
     expect(() => validateWebhookUrl("invalid-url")).toThrow(
-      "Webhook URL is not allowed: undefined"
+      "WEBHOOK_URL_SSRF: undefined"
     );
   });
 });

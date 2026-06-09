@@ -4,7 +4,7 @@ import { validateUrlForSSRFSync } from "@calcom/platform-libraries";
 export function validateWebhookUrl(subscriberUrl: string): void {
   const validation = validateUrlForSSRFSync(subscriberUrl);
   if (!validation.isValid) {
-    throw new BadRequestException(`Webhook URL is not allowed: ${validation.error}`);
+    throw new BadRequestException(`WEBHOOK_URL_SSRF: ${validation.error}`);
   }
 }
 
