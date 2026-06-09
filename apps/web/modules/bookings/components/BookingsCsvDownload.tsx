@@ -5,7 +5,6 @@ import { downloadAsCsv } from "@calcom/lib/csvUtils";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import type { RouterOutputs } from "@calcom/trpc/react";
 import { trpc } from "@calcom/trpc/react";
-import useMeQuery from "@calcom/trpc/react/hooks/useMeQuery";
 import { Button } from "@calcom/ui/components/button";
 import { hideProgressToast, showProgressToast, showToast } from "@calcom/ui/components/toast";
 import { useState } from "react";
@@ -37,19 +36,11 @@ function transformBookingToCsv(booking: BookingOutput, t: TranslationFunction) {
 
 export function BookingsCsvDownload({ status }: BookingsCsvDownloadProps) {
   const { t } = useLocale();
-  const { data: user, isPending: isUserPending } = useMeQuery();
   const [isDownloading, setIsDownloading] = useState(false);
   const utils = trpc.useUtils();
 
   const { eventTypeIds, teamIds, userIds, dateRange, attendeeName, attendeeEmail, bookingUid } =
     useBookingFilters();
-
-  // Only show for users who are part of an organization
-  const isOrgUser = Boolean(user?.organizationId);
-
-  if (isUserPending || !isOrgUser) {
-    return null;
-  }
 
   const fetchBatch = async (offset: number) => {
     const result = await utils.viewer.bookings.get.fetch({
