@@ -88,6 +88,10 @@ export const useSlots = (event: { id: number; length: number } | null) => {
       shallow
     );
   const [slotReservationId, setSlotReservationId] = useSlotReservationId();
+  const isDryRun = isBookingDryRun(searchParams);
+  const slotReservationIdRef = useRef(slotReservationId);
+  slotReservationIdRef.current = slotReservationId;
+
   const reserveSlotMutation = trpc.viewer.slots.reserveSlot.useMutation({
     trpc: {
       context: {
@@ -101,12 +105,6 @@ export const useSlots = (event: { id: number; length: number } | null) => {
   const removeSelectedSlot = trpc.viewer.slots.removeSelectedSlotMark.useMutation({
     trpc: { context: { skipBatch: true } },
   });
-
-  const handleRemoveSlot = () => {
-    if (event?.id && slotReservationId) {
-      removeSelectedSlot.mutate({ uid: slotReservationId });
-    }
-  };
 
   const eventTypeId = event?.id;
   const eventDuration = selectedDuration || event?.length || 0;
@@ -127,6 +125,7 @@ export const useSlots = (event: { id: number; length: number } | null) => {
   const timeSlotToBeBooked = selectedTimeslot ?? allSelectedTimeslots.at(-1);
 
   const handleReserveSlot = () => {
+    if (isDryRun) return;
     if (eventTypeId && timeSlotToBeBooked && eventDuration) {
       reserveSlotMutation.mutate({
         slotUtcStartDate: dayjs(timeSlotToBeBooked).utc().toISOString(),
@@ -136,6 +135,16 @@ export const useSlots = (event: { id: number; length: number } | null) => {
       });
     }
   };
+
+  useEffect(() => {
+    return () => {
+      const uid = slotReservationIdRef.current;
+      if (uid) {
+        removeSelectedSlot.mutate({ uid });
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     handleReserveSlot();
@@ -148,7 +157,6 @@ export const useSlots = (event: { id: number; length: number } | null) => {
     );
 
     return () => {
-      handleRemoveSlot();
       clearInterval(interval);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

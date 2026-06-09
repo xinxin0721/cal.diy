@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { shallow } from "zustand/shallow";
 
 import dayjs from "@calcom/dayjs";
@@ -43,6 +43,8 @@ export const useSlots = (
   );
 
   const [slotReservationId, setSlotReservationId] = useSlotReservationId();
+  const slotReservationIdRef = useRef(slotReservationId);
+  slotReservationIdRef.current = slotReservationId;
 
   const reserveSlotMutation = useReserveSlot({
     onSuccess: (res) => {
@@ -66,6 +68,7 @@ export const useSlots = (
   };
 
   const handleReserveSlot = () => {
+    if (isBookingDryRun) return;
     if (event?.data?.id && selectedTimeslot && (selectedDuration || event?.data?.length)) {
       if (handleSlotReservation) {
         handleSlotReservation(selectedTimeslot);
@@ -88,6 +91,16 @@ export const useSlots = (
   const timeslot = useBookerStoreContext((state) => state.selectedTimeslot);
 
   useEffect(() => {
+    return () => {
+      const uid = slotReservationIdRef.current;
+      if (uid) {
+        removeSelectedSlot.mutate({ uid });
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     handleReserveSlot();
 
     const interval = setInterval(() => {
@@ -95,7 +108,6 @@ export const useSlots = (
     }, parseInt(MINUTES_TO_BOOK) * 60 * 1000 - 2000);
 
     return () => {
-      handleRemoveSlot();
       clearInterval(interval);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

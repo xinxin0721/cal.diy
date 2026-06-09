@@ -32,6 +32,7 @@ const buildContext = () => {
     },
     selectedSlots: {
       upsert: vi.fn().mockResolvedValue(null),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
   } as unknown as any;
 

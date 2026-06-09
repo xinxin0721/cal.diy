@@ -76,6 +76,18 @@ export const reserveSlotHandler = async ({ ctx, input }: ReserveSlotOptions) => 
 
   if (eventType && shouldReserveSlot && !reservedBySomeoneElse && !_isDryRun) {
     try {
+      // Clean up stale reservations for this uid with a different time slot
+      // so that switching slots doesn't accumulate orphaned records.
+      await prisma.selectedSlots.deleteMany({
+        where: {
+          uid,
+          NOT: {
+            slotUtcStartDate,
+            slotUtcEndDate,
+          },
+        },
+      });
+
       await Promise.all(
         // FIXME: In case of team event, users doesn't have assignees, those are in hosts. users just have the creator of the event which is wrong.
         // Also, we must not block all the users' slots, we must use routedTeamMemberIds if set like we do in getSchedule.
