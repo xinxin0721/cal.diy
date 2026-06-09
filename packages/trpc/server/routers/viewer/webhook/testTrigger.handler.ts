@@ -1,7 +1,7 @@
 import { DEFAULT_WEBHOOK_VERSION } from "@calcom/features/webhooks/lib/interface/IWebhookRepository";
 import type { EventPayloadType } from "@calcom/features/webhooks/lib/sendPayload";
 import sendPayload from "@calcom/features/webhooks/lib/sendPayload";
-import { validateUrlForSSRFSync } from "@calcom/lib/ssrfProtection";
+import { validateWebhookSubscriberUrl } from "@calcom/features/webhooks/lib/validateWebhookUrl";
 import { getTranslation } from "@calcom/i18n/server";
 
 import type { TTestTriggerInputSchema } from "./testTrigger.schema";
@@ -15,7 +15,7 @@ export const testTriggerHandler = async ({ ctx: _ctx, input }: TestTriggerOption
   const { url, type, payloadTemplate = null, secret = null } = input;
 
   // SSRF validation for webhook URL
-  const validation = validateUrlForSSRFSync(url);
+  const validation = validateWebhookSubscriberUrl(url);
   if (!validation.isValid) {
     return {
       ok: false,

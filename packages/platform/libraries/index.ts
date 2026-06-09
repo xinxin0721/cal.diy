@@ -111,6 +111,11 @@ export { getVideoCallUrlFromCalEvent } from "@calcom/lib/CalEventParser";
 export { verifyCodeChallenge } from "@calcom/lib/pkce";
 export { encryptServiceAccountKey } from "@calcom/lib/server/serviceAccountKey";
 export { validateUrlForSSRFSync } from "@calcom/lib/ssrfProtection";
+export type { SSRFValidationResult } from "@calcom/lib/ssrfProtection";
+export {
+  validateWebhookSubscriberUrl,
+  validateWebhookSubscriberUrlIfChanged,
+} from "@calcom/features/webhooks/lib/validateWebhookUrl";
 export type { TraceContext } from "@calcom/lib/tracing";
 export { distributedTracing } from "@calcom/lib/tracing/factory";
 export {

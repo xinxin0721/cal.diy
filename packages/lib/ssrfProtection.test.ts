@@ -105,27 +105,27 @@ describe("validateUrlForSSRFSync", () => {
   });
 
   it.each([
-    ["http://example.com/logo.png", "Only HTTPS URLs are allowed"],
-    ["ftp://example.com/file", "Only HTTPS URLs are allowed"],
-    ["data:text/html,<script>alert(1)</script>", "Non-image data URL"],
-    ["https://127.0.0.1/logo.png", "Blocked hostname"],
-    ["https://0.0.0.0/logo.png", "Blocked hostname"],
-    ["https://169.254.169.254/latest/meta-data/", "Blocked hostname"],
-    ["https://localhost/logo.png", "Blocked hostname"],
-    ["not-a-url", "Invalid URL format"],
-  ])("blocks %s", (url, expectedError) => {
+    ["http://example.com/logo.png", "HTTPS_ONLY", "Only HTTPS URLs are allowed"],
+    ["ftp://example.com/file", "HTTPS_ONLY", "Only HTTPS URLs are allowed"],
+    ["data:text/html,<script>alert(1)</script>", "NON_IMAGE_DATA_URL", "Non-image data URL"],
+    ["https://127.0.0.1/logo.png", "BLOCKED_HOSTNAME", "Blocked hostname"],
+    ["https://0.0.0.0/logo.png", "BLOCKED_HOSTNAME", "Blocked hostname"],
+    ["https://169.254.169.254/latest/meta-data/", "BLOCKED_HOSTNAME", "Blocked hostname"],
+    ["https://localhost/logo.png", "BLOCKED_HOSTNAME", "Blocked hostname"],
+    ["not-a-url", "INVALID_URL", "Invalid URL format"],
+  ])("blocks %s", (url, expectedCode, expectedError) => {
     const result = validateUrlForSSRFSync(url);
-    expect(result).toEqual({ isValid: false, error: expectedError });
+    expect(result).toEqual({ isValid: false, code: expectedCode, error: expectedError });
   });
 
   it.each([
-    ["https://[::1]/", "Blocked hostname"],
-    ["https://[fe80::1]/path", "Private IP address"],
-    ["https://[fc00::1]:8080/", "Private IP address"],
-    ["https://[::ffff:127.0.0.1]/", "Private IP address"],
-  ])("blocks IPv6 private addresses with brackets %s", (url, expectedError) => {
+    ["https://[::1]/", "BLOCKED_HOSTNAME", "Blocked hostname"],
+    ["https://[fe80::1]/path", "PRIVATE_IP", "Private IP address"],
+    ["https://[fc00::1]:8080/", "PRIVATE_IP", "Private IP address"],
+    ["https://[::ffff:127.0.0.1]/", "PRIVATE_IP", "Private IP address"],
+  ])("blocks IPv6 private addresses with brackets %s", (url, expectedCode, expectedError) => {
     const result = validateUrlForSSRFSync(url);
-    expect(result).toEqual({ isValid: false, error: expectedError });
+    expect(result).toEqual({ isValid: false, code: expectedCode, error: expectedError });
   });
 
   it("allows public IPv6 addresses", () => {

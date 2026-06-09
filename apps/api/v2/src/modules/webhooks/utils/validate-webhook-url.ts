@@ -1,8 +1,12 @@
 import { BadRequestException } from "@nestjs/common";
-import { validateUrlForSSRFSync } from "@calcom/platform-libraries";
+import type { SSRFValidationResult } from "@calcom/platform-libraries";
+import {
+  validateWebhookSubscriberUrl,
+  validateWebhookSubscriberUrlIfChanged,
+} from "@calcom/platform-libraries";
 
 export function validateWebhookUrl(subscriberUrl: string): void {
-  const validation = validateUrlForSSRFSync(subscriberUrl);
+  const validation = validateWebhookSubscriberUrl(subscriberUrl);
   if (!validation.isValid) {
     throw new BadRequestException(`Webhook URL is not allowed: ${validation.error}`);
   }
@@ -12,7 +16,11 @@ export function validateWebhookUrlIfChanged(
   newSubscriberUrl: string | undefined,
   existingSubscriberUrl: string | undefined
 ): void {
-  if (newSubscriberUrl && newSubscriberUrl !== existingSubscriberUrl) {
-    validateWebhookUrl(newSubscriberUrl);
+  const validation: SSRFValidationResult | null = validateWebhookSubscriberUrlIfChanged(
+    newSubscriberUrl,
+    existingSubscriberUrl
+  );
+  if (validation && !validation.isValid) {
+    throw new BadRequestException(`Webhook URL is not allowed: ${validation.error}`);
   }
 }

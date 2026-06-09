@@ -1,7 +1,7 @@
 import { v4 } from "uuid";
 
 import { updateTriggerForExistingBookings } from "@calcom/features/webhooks/lib/scheduleTrigger";
-import { validateUrlForSSRFSync } from "@calcom/lib/ssrfProtection";
+import { validateWebhookSubscriberUrl } from "@calcom/features/webhooks/lib/validateWebhookUrl";
 import { prisma } from "@calcom/prisma";
 import type { Webhook } from "@calcom/prisma/client";
 import type { Prisma } from "@calcom/prisma/client";
@@ -22,7 +22,7 @@ type CreateOptions = {
 export const createHandler = async ({ ctx, input }: CreateOptions) => {
   const { user } = ctx;
 
-  const validation = validateUrlForSSRFSync(input.subscriberUrl);
+  const validation = validateWebhookSubscriberUrl(input.subscriberUrl);
   if (!validation.isValid) {
     throw new TRPCError({
       code: "BAD_REQUEST",

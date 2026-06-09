@@ -1,27 +1,33 @@
 import { BadRequestException } from "@nestjs/common";
 
-// Mock the platform-libraries module
-const mockValidateUrlForSSRFSync: jest.Mock = jest.fn();
+const mockValidateWebhookSubscriberUrl: jest.Mock = jest.fn();
+const mockValidateWebhookSubscriberUrlIfChanged: jest.Mock = jest.fn();
 jest.mock("@calcom/platform-libraries", () => ({
-  validateUrlForSSRFSync: (url: string) => mockValidateUrlForSSRFSync(url),
-}));
+  validateWebhookSubscriberUrl: (url: string) => mockValidateWebhookSubscriberUrl(url),
+  validateWebhookSubscriberUrlIfChanged: (newUrl: string | undefined, existingUrl: string | undefined) =>
+    mockValidateWebhookSubscriberUrlIfChanged(newUrl, existingUrl),
+}), { virtual: true });
 
 import { validateWebhookUrl, validateWebhookUrlIfChanged } from "./validate-webhook-url";
 
 describe("validateWebhookUrl", () => {
   beforeEach(() => {
-    mockValidateUrlForSSRFSync.mockReset();
+    mockValidateWebhookSubscriberUrl.mockReset();
   });
 
   it("does not throw when URL is valid", () => {
-    mockValidateUrlForSSRFSync.mockReturnValue({ isValid: true });
+    mockValidateWebhookSubscriberUrl.mockReturnValue({ isValid: true });
 
     expect(() => validateWebhookUrl("https://example.com/webhook")).not.toThrow();
-    expect(mockValidateUrlForSSRFSync).toHaveBeenCalledWith("https://example.com/webhook");
+    expect(mockValidateWebhookSubscriberUrl).toHaveBeenCalledWith("https://example.com/webhook");
   });
 
   it("throws BadRequestException when URL is invalid", () => {
-    mockValidateUrlForSSRFSync.mockReturnValue({ isValid: false, error: "Private IP address" });
+    mockValidateWebhookSubscriberUrl.mockReturnValue({
+      isValid: false,
+      code: "PRIVATE_IP",
+      error: "Private IP address",
+    });
 
     expect(() => validateWebhookUrl("https://127.0.0.1/webhook")).toThrow(BadRequestException);
     expect(() => validateWebhookUrl("https://127.0.0.1/webhook")).toThrow(
@@ -30,66 +36,68 @@ describe("validateWebhookUrl", () => {
   });
 
   it("includes error message from validation result", () => {
-    mockValidateUrlForSSRFSync.mockReturnValue({ isValid: false, error: "Blocked hostname" });
+    mockValidateWebhookSubscriberUrl.mockReturnValue({
+      isValid: false,
+      code: "BLOCKED_HOSTNAME",
+      error: "Blocked hostname",
+    });
 
     expect(() => validateWebhookUrl("https://localhost/webhook")).toThrow(
       "Webhook URL is not allowed: Blocked hostname"
-    );
-  });
-
-  it("handles validation result without error message", () => {
-    mockValidateUrlForSSRFSync.mockReturnValue({ isValid: false });
-
-    expect(() => validateWebhookUrl("invalid-url")).toThrow(
-      "Webhook URL is not allowed: undefined"
     );
   });
 });
 
 describe("validateWebhookUrlIfChanged", () => {
   beforeEach(() => {
-    mockValidateUrlForSSRFSync.mockReset();
+    mockValidateWebhookSubscriberUrlIfChanged.mockReset();
   });
 
-  it("validates URL when it is different from existing", () => {
-    mockValidateUrlForSSRFSync.mockReturnValue({ isValid: true });
+  it("does not throw when validation returns null (URL unchanged)", () => {
+    mockValidateWebhookSubscriberUrlIfChanged.mockReturnValue(null);
 
-    validateWebhookUrlIfChanged("https://new.com/webhook", "https://old.com/webhook");
+    expect(() =>
+      validateWebhookUrlIfChanged("https://same.com/webhook", "https://same.com/webhook")
+    ).not.toThrow();
+    expect(mockValidateWebhookSubscriberUrlIfChanged).toHaveBeenCalledWith(
+      "https://same.com/webhook",
+      "https://same.com/webhook"
+    );
+  });
 
-    expect(mockValidateUrlForSSRFSync).toHaveBeenCalledWith("https://new.com/webhook");
+  it("does not throw when validation returns valid result", () => {
+    mockValidateWebhookSubscriberUrlIfChanged.mockReturnValue({ isValid: true });
+
+    expect(() =>
+      validateWebhookUrlIfChanged("https://new.com/webhook", "https://old.com/webhook")
+    ).not.toThrow();
   });
 
   it("throws when new URL is different and invalid", () => {
-    mockValidateUrlForSSRFSync.mockReturnValue({ isValid: false, error: "Only HTTPS URLs are allowed" });
+    mockValidateWebhookSubscriberUrlIfChanged.mockReturnValue({
+      isValid: false,
+      code: "HTTPS_ONLY",
+      error: "Only HTTPS URLs are allowed",
+    });
 
     expect(() =>
       validateWebhookUrlIfChanged("http://new.com/webhook", "https://old.com/webhook")
     ).toThrow(BadRequestException);
   });
 
-  it("does not validate when URL is unchanged", () => {
-    validateWebhookUrlIfChanged("https://same.com/webhook", "https://same.com/webhook");
+  it("does not throw when new URL is undefined", () => {
+    mockValidateWebhookSubscriberUrlIfChanged.mockReturnValue(null);
 
-    expect(mockValidateUrlForSSRFSync).not.toHaveBeenCalled();
-  });
-
-  it("does not validate when new URL is undefined", () => {
-    validateWebhookUrlIfChanged(undefined, "https://existing.com/webhook");
-
-    expect(mockValidateUrlForSSRFSync).not.toHaveBeenCalled();
+    expect(() => validateWebhookUrlIfChanged(undefined, "https://existing.com/webhook")).not.toThrow();
   });
 
   it("validates when existing URL is undefined and new URL is provided", () => {
-    mockValidateUrlForSSRFSync.mockReturnValue({ isValid: true });
+    mockValidateWebhookSubscriberUrlIfChanged.mockReturnValue({ isValid: true });
 
-    validateWebhookUrlIfChanged("https://new.com/webhook", undefined);
-
-    expect(mockValidateUrlForSSRFSync).toHaveBeenCalledWith("https://new.com/webhook");
-  });
-
-  it("does not validate when both URLs are undefined", () => {
-    validateWebhookUrlIfChanged(undefined, undefined);
-
-    expect(mockValidateUrlForSSRFSync).not.toHaveBeenCalled();
+    expect(() => validateWebhookUrlIfChanged("https://new.com/webhook", undefined)).not.toThrow();
+    expect(mockValidateWebhookSubscriberUrlIfChanged).toHaveBeenCalledWith(
+      "https://new.com/webhook",
+      undefined
+    );
   });
 });

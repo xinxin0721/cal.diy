@@ -48,6 +48,18 @@ const ERRORS = {
   NON_IMAGE_DATA_URL: "Non-image data URL",
 } as const;
 
+export const SSRF_ERROR_CODES = {
+  HTTPS_ONLY: "HTTPS_ONLY",
+  INVALID_PROTOCOL: "INVALID_PROTOCOL",
+  PRIVATE_IP: "PRIVATE_IP",
+  PRIVATE_IP_DNS: "PRIVATE_IP_DNS",
+  BLOCKED_HOSTNAME: "BLOCKED_HOSTNAME",
+  INVALID_URL: "INVALID_URL",
+  NON_IMAGE_DATA_URL: "NON_IMAGE_DATA_URL",
+} as const;
+
+export type SSRFErrorCode = (typeof SSRF_ERROR_CODES)[keyof typeof SSRF_ERROR_CODES];
+
 function normalizeHostname(hostname: string): string {
   return hostname.toLowerCase().replace(/\.$/, "");
 }
@@ -98,6 +110,7 @@ function isCloudMetadataEndpoint(hostname: string): boolean {
 
 export interface SSRFValidationResult {
   isValid: boolean;
+  code?: SSRFErrorCode;
   error?: string;
 }
 
@@ -112,7 +125,7 @@ function validateUrlCore(urlString: string): SSRFValidationResult | { url: URL }
   }
 
   if (urlString.startsWith("data:")) {
-    return { isValid: false, error: ERRORS.NON_IMAGE_DATA_URL };
+    return { isValid: false, code: SSRF_ERROR_CODES.NON_IMAGE_DATA_URL, error: ERRORS.NON_IMAGE_DATA_URL };
   }
 
   if (CAL_AVATAR_PATH_REGEX.test(urlString)) {
@@ -123,7 +136,7 @@ function validateUrlCore(urlString: string): SSRFValidationResult | { url: URL }
   try {
     url = new URL(urlString);
   } catch {
-    return { isValid: false, error: ERRORS.INVALID_URL };
+    return { isValid: false, code: SSRF_ERROR_CODES.INVALID_URL, error: ERRORS.INVALID_URL };
   }
 
   // E2E tests: allow localhost only
@@ -136,30 +149,30 @@ function validateUrlCore(urlString: string): SSRFValidationResult | { url: URL }
 
   // Always block cloud metadata endpoints (even self-hosted may run on AWS/GCP/Azure)
   if (isCloudMetadataEndpoint(url.hostname)) {
-    return { isValid: false, error: ERRORS.BLOCKED_HOSTNAME };
+    return { isValid: false, code: SSRF_ERROR_CODES.BLOCKED_HOSTNAME, error: ERRORS.BLOCKED_HOSTNAME };
   }
 
   // Self-hosted: allow HTTP and private IPs (for internal webhooks)
   // Still restrict to HTTP/HTTPS protocols only (no file://, ftp://, etc.)
   if (IS_SELF_HOSTED) {
     if (url.protocol !== "http:" && url.protocol !== "https:") {
-      return { isValid: false, error: ERRORS.INVALID_PROTOCOL };
+      return { isValid: false, code: SSRF_ERROR_CODES.INVALID_PROTOCOL, error: ERRORS.INVALID_PROTOCOL };
     }
     return { isValid: true };
   }
 
   if (url.protocol !== "https:") {
-    return { isValid: false, error: ERRORS.HTTPS_ONLY };
+    return { isValid: false, code: SSRF_ERROR_CODES.HTTPS_ONLY, error: ERRORS.HTTPS_ONLY };
   }
 
   if (isBlockedHostname(url.hostname)) {
-    return { isValid: false, error: ERRORS.BLOCKED_HOSTNAME };
+    return { isValid: false, code: SSRF_ERROR_CODES.BLOCKED_HOSTNAME, error: ERRORS.BLOCKED_HOSTNAME };
   }
 
   // Check if hostname is an IP address and if it's private
   const hostnameForIPCheck = stripIPv6Brackets(url.hostname);
   if (ipaddr.isValid(hostnameForIPCheck) && isPrivateIP(hostnameForIPCheck)) {
-    return { isValid: false, error: ERRORS.PRIVATE_IP };
+    return { isValid: false, code: SSRF_ERROR_CODES.PRIVATE_IP, error: ERRORS.PRIVATE_IP };
   }
 
   return { url };
@@ -181,7 +194,7 @@ export async function validateUrlForSSRF(urlString: string): Promise<SSRFValidat
     const addresses = await dns.lookup(result.url.hostname, { all: true });
     for (const { address } of addresses) {
       if (isPrivateIP(address)) {
-        return { isValid: false, error: ERRORS.PRIVATE_IP_DNS };
+        return { isValid: false, code: SSRF_ERROR_CODES.PRIVATE_IP_DNS, error: ERRORS.PRIVATE_IP_DNS };
       }
     }
   } catch {
