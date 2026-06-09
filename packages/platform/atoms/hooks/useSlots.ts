@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { shallow } from "zustand/shallow";
 
 import dayjs from "@calcom/dayjs";
@@ -43,6 +43,12 @@ export const useSlots = (
   );
 
   const [slotReservationId, setSlotReservationId] = useSlotReservationId();
+
+  // Use refs to avoid stale closures in useEffect cleanup.
+  const slotReservationIdRef = useRef(slotReservationId);
+  slotReservationIdRef.current = slotReservationId;
+  const isDryRunRef = useRef(isBookingDryRun ?? false);
+  isDryRunRef.current = isBookingDryRun ?? false;
 
   const reserveSlotMutation = useReserveSlot({
     onSuccess: (res) => {
@@ -95,8 +101,14 @@ export const useSlots = (
     }, parseInt(MINUTES_TO_BOOK) * 60 * 1000 - 2000);
 
     return () => {
-      handleRemoveSlot();
       clearInterval(interval);
+      // Dry-run reservations never create DB records, so no need to delete.
+      if (isDryRunRef.current) return;
+      // Read from ref to get the latest uid, not the stale closure value.
+      const uid = slotReservationIdRef.current;
+      if (event?.data?.id && uid) {
+        removeSelectedSlot.mutate({ uid });
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event?.data?.id, timeslot]);

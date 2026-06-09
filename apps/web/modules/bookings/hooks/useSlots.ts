@@ -102,6 +102,16 @@ export const useSlots = (event: { id: number; length: number } | null) => {
     trpc: { context: { skipBatch: true } },
   });
 
+  // Use refs to avoid stale closures in useEffect cleanup.
+  // The cleanup function captures values from the render that created the effect,
+  // so slotReservationId could still be null there if the mutation hadn't returned yet.
+  const slotReservationIdRef = useRef(slotReservationId);
+  slotReservationIdRef.current = slotReservationId;
+
+  const isDryRun = isBookingDryRun(searchParams);
+  const isDryRunRef = useRef(isDryRun);
+  isDryRunRef.current = isDryRun;
+
   const handleRemoveSlot = () => {
     if (event?.id && slotReservationId) {
       removeSelectedSlot.mutate({ uid: slotReservationId });
@@ -132,7 +142,7 @@ export const useSlots = (event: { id: number; length: number } | null) => {
         slotUtcStartDate: dayjs(timeSlotToBeBooked).utc().toISOString(),
         eventTypeId,
         slotUtcEndDate: dayjs(timeSlotToBeBooked).utc().add(eventDuration, "minutes").toISOString(),
-        _isDryRun: isBookingDryRun(searchParams),
+        _isDryRun: isDryRun,
       });
     }
   };
@@ -148,8 +158,14 @@ export const useSlots = (event: { id: number; length: number } | null) => {
     );
 
     return () => {
-      handleRemoveSlot();
       clearInterval(interval);
+      // Dry-run reservations never create DB records, so no need to delete.
+      if (isDryRunRef.current) return;
+      // Read from ref to get the latest uid, not the stale closure value.
+      const uid = slotReservationIdRef.current;
+      if (event?.id && uid) {
+        removeSelectedSlot.mutate({ uid });
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event?.id, timeSlotToBeBooked]);
