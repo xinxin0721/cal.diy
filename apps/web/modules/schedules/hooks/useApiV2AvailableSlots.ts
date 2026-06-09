@@ -28,6 +28,12 @@ export const useApiV2AvailableSlots = ({
       rest.skipContactOwner,
       rest.teamMemberEmail,
       rest.embedConnectVersion ?? false,
+      rest.rrHostSubsetIds,
+      rest.timeZone,
+      rest.duration,
+      rest.slotFormat,
+      rest.rescheduleUid,
+      rest.orgSlug,
     ],
     queryFn: () => {
       return axios

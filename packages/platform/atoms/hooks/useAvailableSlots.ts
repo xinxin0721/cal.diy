@@ -30,6 +30,11 @@ export const useAvailableSlots = ({
       rest.skipContactOwner,
       rest.teamMemberEmail,
       rest.rrHostSubsetIds,
+      rest.timeZone,
+      rest.duration,
+      rest.slotFormat,
+      rest.rescheduleUid,
+      rest.orgSlug,
     ],
     queryFn: () => {
       return http
