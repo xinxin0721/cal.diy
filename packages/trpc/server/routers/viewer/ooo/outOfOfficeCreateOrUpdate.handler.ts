@@ -350,7 +350,8 @@ export const outOfOfficeCreateOrUpdate = async ({ ctx, input }: TBookingRedirect
       end: dayjs(createdOrUpdatedOutOfOffice.end).tz(oooUserTimeZone, true).format("YYYY-MM-DDTHH:mm:ssZ"),
       createdAt: createdOrUpdatedOutOfOffice.createdAt.toISOString(),
       updatedAt: createdOrUpdatedOutOfOffice.updatedAt.toISOString(),
-      notes: createdOrUpdatedOutOfOffice.notes,
+      notes: createdOrUpdatedOutOfOffice.showNotePublicly ? createdOrUpdatedOutOfOffice.notes : null,
+      showNotePublicly: createdOrUpdatedOutOfOffice.showNotePublicly,
       reason: {
         emoji: reason?.emoji,
         reason: reason?.reason,

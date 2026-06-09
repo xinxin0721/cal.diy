@@ -150,6 +150,7 @@ export interface OOOCreatedDTO extends BaseEventDTO {
     createdAt: string;
     updatedAt: string;
     notes: string | null;
+    showNotePublicly: boolean;
     reason: {
       emoji?: string;
       reason?: string;
@@ -507,6 +508,7 @@ export type OOOEntryPayloadType = {
     createdAt: string;
     updatedAt: string;
     notes: string | null;
+    showNotePublicly: boolean;
     reason: {
       emoji?: string;
       reason?: string;

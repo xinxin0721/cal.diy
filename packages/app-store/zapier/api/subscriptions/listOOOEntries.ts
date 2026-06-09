@@ -65,7 +65,10 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       createdAt: oooEntry.createdAt,
       triggerEvent: WebhookTriggerEvents.OOO_CREATED,
       payload: {
-        oooEntry,
+        oooEntry: {
+          ...oooEntry,
+          notes: oooEntry.showNotePublicly ? oooEntry.notes : null,
+        },
       },
     };
   });

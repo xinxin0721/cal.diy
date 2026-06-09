@@ -18,6 +18,7 @@ describe("OOOPayloadBuilder (v2021-10-20)", () => {
           start: "2024-01-20T00:00:00Z",
           end: "2024-01-25T00:00:00Z",
           reason: "Vacation",
+          showNotePublicly: false,
         },
       };
 
@@ -31,6 +32,7 @@ describe("OOOPayloadBuilder (v2021-10-20)", () => {
         start: "2024-01-20T00:00:00Z",
         end: "2024-01-25T00:00:00Z",
         reason: "Vacation",
+        showNotePublicly: false,
       });
     });
   });
