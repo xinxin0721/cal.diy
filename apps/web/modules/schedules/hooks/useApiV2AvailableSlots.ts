@@ -10,25 +10,36 @@ import type { GetAvailableSlotsResponse } from "@calcom/trpc/server/routers/view
 
 export const QUERY_KEY = "get-available-slots";
 
+export function buildAvailableSlotsQueryKey(params: GetAvailableSlotsInput_2024_04_15) {
+  return [
+    QUERY_KEY,
+    params.startTime,
+    params.endTime,
+    params.eventTypeId,
+    params.eventTypeSlug,
+    params.isTeamEvent ?? false,
+    params.teamId ?? false,
+    params.usernameList,
+    params.routedTeamMemberIds,
+    params.skipContactOwner,
+    params.teamMemberEmail,
+    params.embedConnectVersion ?? false,
+    params.timeZone,
+    params.duration,
+    params.slotFormat,
+    params.rrHostSubsetIds,
+    params.rescheduleUid,
+    params.orgSlug,
+    params.email,
+  ];
+}
+
 export const useApiV2AvailableSlots = ({
   enabled,
   ...rest
 }: GetAvailableSlotsInput_2024_04_15 & { enabled: boolean }) => {
   const availableSlots = useQuery({
-    queryKey: [
-      QUERY_KEY,
-      rest.startTime,
-      rest.endTime,
-      rest.eventTypeId,
-      rest.eventTypeSlug,
-      rest.isTeamEvent ?? false,
-      rest.teamId ?? false,
-      rest.usernameList,
-      rest.routedTeamMemberIds,
-      rest.skipContactOwner,
-      rest.teamMemberEmail,
-      rest.embedConnectVersion ?? false,
-    ],
+    queryKey: buildAvailableSlotsQueryKey(rest),
     queryFn: () => {
       return axios
         .get<ApiResponse<GetAvailableSlotsResponse>>("/api/v2/slots/available", {
