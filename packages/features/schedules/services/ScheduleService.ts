@@ -46,14 +46,23 @@ export class ScheduleService {
   constructor(private prisma: PrismaClient) {}
 
   async update({ input, user }: IUpdateScheduleOptions) {
-    const availability = input.schedule
-      ? getAvailabilityFromSchedule(input.schedule)
-      : (input.dateOverrides || []).map((dateOverride) => ({
+    const hasScheduleUpdate = input.schedule !== undefined;
+    const hasDateOverridesUpdate = input.dateOverrides !== undefined;
+
+    // Build weekly availability only when schedule is provided
+    const weeklyAvailability = hasScheduleUpdate
+      ? getAvailabilityFromSchedule(input.schedule!)
+      : [];
+
+    // Build date override availability only when dateOverrides are provided
+    const dateOverrideAvailability = hasDateOverridesUpdate
+      ? (input.dateOverrides || []).map((dateOverride) => ({
           startTime: dateOverride.start,
           endTime: dateOverride.end,
           date: dateOverride.start,
-          days: [],
-        }));
+          days: [] as number[],
+        }))
+      : [];
 
     // Not able to update the schedule with userId where clause, so fetch schedule separately and then validate
     // Bug: https://github.com/prisma/prisma/issues/7290
@@ -98,11 +107,11 @@ export class ScheduleService {
       updatedUser = setupDefault;
     }
 
-    if (!input.name) {
-      // TODO: Improve
-      // We don't want to pass the full schedule for just a set as default update
-      // but in the current logic, this wipes the existing availability.
-      // Return early to prevent this from happening.
+    const hasMetadataUpdate = !!input.name || !!input.timeZone;
+    const hasAvailabilityUpdate = hasScheduleUpdate || hasDateOverridesUpdate;
+
+    // Nothing to update — return early without touching availability
+    if (!hasMetadataUpdate && !hasAvailabilityUpdate) {
       return {
         schedule: userSchedule,
         isDefault: updatedUser
@@ -111,31 +120,51 @@ export class ScheduleService {
       };
     }
 
+    // Build availability operations conditionally so that weekly schedule
+    // and date overrides can be updated independently without wiping each other.
+    const availabilityUpdate: Record<string, unknown> = {};
+
+    if (hasScheduleUpdate) {
+      // Only delete recurring (weekly) availability; preserve date overrides
+      availabilityUpdate.deleteMany = [
+        { scheduleId: input.scheduleId, date: null },
+      ];
+    }
+
+    if (hasDateOverridesUpdate) {
+      // Only delete date-specific overrides; preserve recurring availability
+      availabilityUpdate.deleteMany = [
+        ...(availabilityUpdate.deleteMany as object[] || []),
+        { scheduleId: input.scheduleId, date: { not: null } },
+      ];
+    }
+
+    const createData = [
+      ...(hasScheduleUpdate ? weeklyAvailability : []),
+      ...(hasDateOverridesUpdate ? dateOverrideAvailability : []),
+    ];
+
+    if (createData.length > 0) {
+      availabilityUpdate.createMany = { data: createData };
+    }
+
+    // Build top-level update data
+    const updateData: Record<string, unknown> = {};
+    if (input.timeZone !== undefined) {
+      updateData.timeZone = input.timeZone;
+    }
+    if (input.name !== undefined) {
+      updateData.name = input.name;
+    }
+    if (Object.keys(availabilityUpdate).length > 0) {
+      updateData.availability = availabilityUpdate;
+    }
+
     const schedule = await this.prisma.schedule.update({
       where: {
         id: input.scheduleId,
       },
-      data: {
-        timeZone: input.timeZone,
-        name: input.name,
-        availability: {
-          deleteMany: {
-            scheduleId: {
-              equals: input.scheduleId,
-            },
-          },
-          createMany: {
-            data: [
-              ...availability,
-              ...(input.dateOverrides || []).map((override) => ({
-                date: override.start,
-                startTime: override.start,
-                endTime: override.end,
-              })),
-            ],
-          },
-        },
-      },
+      data: updateData,
       select: {
         id: true,
         userId: true,
