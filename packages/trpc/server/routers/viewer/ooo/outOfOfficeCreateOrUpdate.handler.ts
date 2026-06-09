@@ -341,6 +341,8 @@ export const outOfOfficeCreateOrUpdate = async ({ ctx, input }: TBookingRedirect
 
   const subscribers = await getWebhooks(subscriberOptions);
 
+  const showNotePublicly = createdOrUpdatedOutOfOffice.showNotePublicly ?? false;
+
   const payload: OOOEntryPayloadType = {
     oooEntry: {
       id: createdOrUpdatedOutOfOffice.id,
@@ -350,7 +352,8 @@ export const outOfOfficeCreateOrUpdate = async ({ ctx, input }: TBookingRedirect
       end: dayjs(createdOrUpdatedOutOfOffice.end).tz(oooUserTimeZone, true).format("YYYY-MM-DDTHH:mm:ssZ"),
       createdAt: createdOrUpdatedOutOfOffice.createdAt.toISOString(),
       updatedAt: createdOrUpdatedOutOfOffice.updatedAt.toISOString(),
-      notes: createdOrUpdatedOutOfOffice.notes,
+      notes: showNotePublicly ? createdOrUpdatedOutOfOffice.notes : null,
+      showNotePublicly,
       reason: {
         emoji: reason?.emoji,
         reason: reason?.reason,

@@ -134,6 +134,7 @@ export interface IOOOWebhookService {
       createdAt: string;
       updatedAt: string;
       notes: string | null;
+      showNotePublicly: boolean;
       reason: {
         emoji?: string;
         reason?: string;

@@ -23,6 +23,7 @@ export class OOOWebhookService extends WebhookService implements IOOOWebhookServ
       createdAt: string;
       updatedAt: string;
       notes: string | null;
+      showNotePublicly: boolean;
       reason: {
         emoji?: string;
         reason?: string;
